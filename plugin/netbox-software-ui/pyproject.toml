@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "netbox-software-ui"
+version = "0.4.0"
+description = "Software panel on the device page and Software menu for the custom-objects software inventory"
+requires-python = ">=3.12"
+
+[tool.setuptools.packages.find]
+include = ["netbox_software_ui*"]
+
+[tool.setuptools.package-data]
+netbox_software_ui = ["templates/netbox_software_ui/*.html"]

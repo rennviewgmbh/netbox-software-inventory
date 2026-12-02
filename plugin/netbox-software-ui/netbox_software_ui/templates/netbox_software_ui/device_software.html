@@ -1,0 +1,40 @@
+<div class="card">
+  <h2 class="card-header">
+    Software <span class="badge text-bg-secondary rounded-pill">{{ total }}</span>
+    <div class="card-actions">
+      <a href="{{ add_url }}" class="btn btn-ghost-green btn-sm"><i class="mdi mdi-plus-thick"></i> Add software</a>
+      <a href="{{ list_url }}" class="btn btn-ghost-dark btn-sm"><i class="mdi mdi-format-list-bulleted"></i> View all</a>
+    </div>
+  </h2>
+  {% if total %}
+  <table class="table table-hover attr-table mb-0">
+    <thead>
+      <tr><th>Name</th><th>Version</th><th>Vendor</th><th>Lifecycle</th><th>Status</th><th>Last seen</th><th>Source</th><th></th></tr>
+    </thead>
+    {% for section in sections %}{% if section.rows %}
+    <tbody>
+      <tr class="table-active"><th colspan="8">{{ section.title }} <span class="text-secondary fw-normal">({{ section.rows|length }})</span></th></tr>
+      {% for row in section.rows %}
+      <tr>
+        <td>{% if row.product %}<a href="{{ row.product.get_absolute_url }}">{{ row.name }}</a>{% else %}{{ row.name }}{% endif %}
+            {% if row.custom %}<span class="badge text-bg-secondary" title="Not linked to a catalog version">custom</span>{% endif %}</td>
+        <td>{% if row.version_obj %}<a href="{{ row.version_obj.get_absolute_url }}">{{ row.version }}</a>{% else %}{{ row.version }}{% endif %}
+            {% if row.update %}<a href="{{ row.update.get_absolute_url }}" class="badge text-bg-warning ms-1" title="Newer catalog version">update: {{ row.update.version }}</a>{% endif %}</td>
+        <td>{{ row.vendor|default:"—" }}</td>
+        <td>{% if row.lifecycle %}<span class="badge {{ row.lifecycle_class }}">{{ row.lifecycle }}</span>{% else %}—{% endif %}</td>
+        <td>{% if row.status == "installed" %}<span class="badge text-bg-green">installed</span>{% elif row.status %}<span class="badge text-bg-orange">{{ row.status }}</span>{% else %}—{% endif %}</td>
+        <td>{{ row.last_seen|date:"Y-m-d H:i"|default:"—" }}</td>
+        <td class="text-secondary">{{ row.source|default:"" }}</td>
+        <td class="text-end text-nowrap">
+          <a href="{{ row.obj.get_absolute_url }}edit/?return_url={{ request.path }}" class="btn btn-sm btn-warning" title="Edit"><i class="mdi mdi-pencil"></i></a>
+          <a href="{{ row.obj.get_absolute_url }}delete/?return_url={{ request.path }}" class="btn btn-sm btn-danger" title="Delete"><i class="mdi mdi-trash-can-outline"></i></a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    {% endif %}{% endfor %}
+  </table>
+  {% else %}
+  <div class="card-body text-muted">No software recorded. Use <strong>Add software</strong> to add a profile or a list.</div>
+  {% endif %}
+</div>

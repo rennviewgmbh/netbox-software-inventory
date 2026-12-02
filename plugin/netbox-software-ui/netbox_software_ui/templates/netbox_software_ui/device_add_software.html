@@ -1,0 +1,75 @@
+{% extends 'generic/_base.html' %}
+
+{% block title %}Add software to {{ object }}{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col col-md-8 col-lg-6">
+    <form method="post" class="card">
+      {% csrf_token %}
+      <h2 class="card-header">Software</h2>
+      <div class="card-body">
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>
+        {% endif %}
+        {% for field in form %}
+          <div class="mb-3">
+            <label class="form-label required" for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% for e in field.errors %}<div class="text-danger small">{{ e }}</div>{% endfor %}
+            {% if field.name == "name" %}<div class="form-text" id="sw-name-hint">Pick from the catalog or type any name; unknown names are saved as custom software.</div>{% endif %}
+            {% if field.name == "version" %}<div class="form-text">A version not yet in the catalog is added to it automatically.</div>{% endif %}
+          </div>
+        {% endfor %}
+        <datalist id="sw-products"></datalist>
+        <datalist id="sw-versions"></datalist>
+      </div>
+      <div class="card-footer text-end">
+        <a href="{{ return_url }}" class="btn btn-outline-secondary">Cancel</a>
+        <button type="submit" name="_addanother" class="btn btn-outline-primary">Save &amp; add another</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+      </div>
+    </form>
+  </div>
+  <div class="col col-md-4 col-lg-6">
+    <div class="card">
+      <h2 class="card-header">Already on {{ object }} <span class="badge text-bg-secondary rounded-pill">{{ installed|length }}</span></h2>
+      <ul class="list-group list-group-flush">
+        {% for i in installed %}<li class="list-group-item py-1">{{ i }}</li>{% empty %}<li class="list-group-item text-muted">Nothing yet</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{{ catalog|json_script:"sw-catalog" }}
+<script>
+(function () {
+  const catalog = JSON.parse(document.getElementById("sw-catalog").textContent);
+  const cat = document.getElementById("sw-category"), name = document.getElementById("sw-name");
+  const products = document.getElementById("sw-products"), versions = document.getElementById("sw-versions");
+  const hint = document.getElementById("sw-name-hint");
+  const find = (n) => Object.keys(catalog).find((k) => k.toLowerCase() === (n || "").trim().toLowerCase());
+  function fill(list, values) {
+    list.replaceChildren(...values.map((v) => Object.assign(document.createElement("option"), { value: v })));
+  }
+  function refreshProducts() {
+    fill(products, Object.keys(catalog).filter((k) => catalog[k].category === cat.value));
+  }
+  function refreshVersions() {
+    const p = find(name.value);
+    fill(versions, p ? catalog[p].versions : []);
+    if (p) {
+      if (catalog[p].category && cat.value !== catalog[p].category) cat.value = catalog[p].category;
+      hint.textContent = "Catalog product" + (catalog[p].vendor ? " by " + catalog[p].vendor : "") + ": " + catalog[p].versions.length + " known version(s).";
+    } else {
+      hint.textContent = name.value.trim() ? "Not in the catalog: will be saved as custom software of the selected type." :
+        "Pick from the catalog or type any name; unknown names are saved as custom software.";
+    }
+  }
+  cat.addEventListener("change", refreshProducts);
+  name.addEventListener("input", refreshVersions);
+  name.addEventListener("change", refreshVersions);
+  refreshProducts(); refreshVersions();
+  (name.value ? document.getElementById("sw-version") : name).focus();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,19 @@
+# Drop-in override for a netbox-docker checkout (https://github.com/netbox-community/netbox-docker).
+#
+#   cp docker/docker-compose.override.yml /path/to/netbox-docker/docker-compose.override.yml
+#   cp docker/configuration/plugins.py    /path/to/netbox-docker/configuration/plugins.py
+#   docker compose build && docker compose up -d
+#
+# The build context is this repository; adjust the path below to where you cloned it.
+services:
+  netbox:
+    image: netbox-software-inventory:latest
+    pull_policy: never
+    build:
+      context: ../netbox-software-inventory
+      dockerfile: docker/Dockerfile
+    healthcheck:
+      start_period: 600s   # first start runs all database migrations
+  netbox-worker:
+    image: netbox-software-inventory:latest
+    pull_policy: never

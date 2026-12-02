@@ -1,0 +1,35 @@
+{% extends 'ui/panels/_base.html' %}
+{% block panel_content %}
+{% if unavailable %}
+  <div class="card-body text-muted">Software inventory is not available.</div>
+{% elif not total %}
+  <div class="card-body text-muted">No software recorded. <a href="{{ add_url }}">Add software</a></div>
+{% else %}
+  <div class="card-body py-2 small">
+    <strong>{{ total }}</strong> installed
+    {% if stats.updates %}&middot; <span class="badge text-bg-warning">{{ stats.updates }} update{{ stats.updates|pluralize }} available</span>{% endif %}
+    {% if stats.at_risk %}&middot; <span class="badge text-bg-red">{{ stats.at_risk }} vulnerable/EOL</span>{% endif %}
+    {% if stats.not_installed %}&middot; <span class="badge text-bg-orange">{{ stats.not_installed }} not in installed state</span>{% endif %}
+    <span class="float-end">
+      <a href="{{ add_url }}" class="text-green" title="Add software"><i class="mdi mdi-plus-thick"></i> Add</a>
+      &nbsp;<a href="{{ tab_url }}" title="Full software list"><i class="mdi mdi-format-list-bulleted"></i> Details</a>
+    </span>
+  </div>
+  <table class="table table-sm table-hover attr-table mb-0">
+    {% for section in sections %}{% if section.rows %}
+      <tr><th colspan="2" class="text-secondary small text-uppercase pt-2">{{ section.title }}</th></tr>
+      {% for row in section.rows %}
+        <tr>
+          <td>{% if row.product %}<a href="{{ row.product.get_absolute_url }}">{{ row.name }}</a>{% else %}{{ row.name }}{% endif %}</td>
+          <td class="text-end text-nowrap">
+            {% if row.version_obj %}<a href="{{ row.version_obj.get_absolute_url }}">{{ row.version }}</a>{% else %}{{ row.version }}{% endif %}
+            {% if row.lifecycle == "vulnerable" or row.lifecycle == "eol" %}<span class="badge {{ row.lifecycle_class }}" title="Lifecycle">{{ row.lifecycle }}</span>{% endif %}
+            {% if row.update %}<span class="badge text-bg-warning" title="Newer catalog version {{ row.update.version }}"><i class="mdi mdi-arrow-up-bold"></i> {{ row.update.version }}</span>{% endif %}
+            {% if row.status and row.status != "installed" %}<span class="badge text-bg-orange">{{ row.status }}</span>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    {% endif %}{% endfor %}
+  </table>
+{% endif %}
+{% endblock %}

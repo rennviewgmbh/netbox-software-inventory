@@ -2,6 +2,7 @@
 
 | Symptom | Cause / fix |
 |---|---|
+| New fields are missing from API responses, writes to them are silently ignored, or there is a `500 Invalid field name/lookup` after setup | Some NetBox worker processes still use the old model. Restart NetBox web + worker (`docker compose restart netbox netbox-worker`). `./install.sh setup` does this automatically when `NETBOX_DOCKER_DIR` is set. |
 | `The netbox-custom-objects plugin API is not reachable` | The plugin is not in `PLUGINS`, or NetBox was not restarted or migrated. Check the version under **Admin → Plugins**. |
 | `401 Invalid v1 token` | A v2 token was sent as `Token ...`. Send it as `Bearer nbt_<key>.<token>`, or set `NETBOX_TOKEN` to the bare `nbt_...` value and the scripts pick the right scheme. |
 | `403` on setup | The token is read-only, or the user lacks permission to add custom fields, choice sets or custom object types. |

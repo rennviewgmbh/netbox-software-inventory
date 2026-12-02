@@ -24,7 +24,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from netbox_client import CO, api, ensure, first  # noqa: E402
 
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 MENU_GROUP = "Software"
 
 CHOICES = {
@@ -40,6 +40,14 @@ CHOICES = {
     "install_status": [
         ("installed", "Installed"), ("update_pending", "Update pending"), ("failed", "Failed"),
         ("removed", "Removed")],
+    # 1.1.0: vulnerability matching and patch status (used by an external patch processor)
+    "cpe_version_format": [
+        ("as_is", "Version as is"), ("junos", "Junos (22.4R3-S2 -> 22.4 / r3-s2)"),
+        ("esxi", "ESXi (8.0 U3e -> 8.0 / update_3e)"), ("ubuntu_lts", "Ubuntu (24.04.3 LTS -> 24.04, edition lts)"),
+        ("debian_major", "Debian (12.12 -> 12.0)"), ("upstream_only", "Only plain x.y.z versions (skip distro builds)")],
+    "patch_priority": [
+        ("p1", "P1 known exploited"), ("p2", "P2 critical"), ("p3", "P3 high"),
+        ("p4", "P4 update / low"), ("ok", "OK"), ("unknown", "Unknown (not matchable)")],
 }
 
 TYPES = [
@@ -155,6 +163,33 @@ def main():
           description="Last time a collector reported this installation.")
     field("installed_software", "source", type="text", weight=70, description="Collector or person that reported it.")
 
+    # 1.1.0: vulnerability matching (filled by the catalog / admins) ...
+    VM = {"group_name": "Vulnerability matching"}
+    field("software_product", "cpe", label="CPE (without version)", type="text", weight=60, **VM,
+          description="CPE 2.3 prefix, e.g. cpe:2.3:o:juniper:junos.")
+    field("software_product", "cpe_version_format", label="CPE version format", type="select",
+          choice_set=cs["cpe_version_format"], weight=61, **VM, description="How catalog versions map to CPE fields.")
+    field("software_product", "purl", label="Package URL (without version)", type="text", weight=62, **VM,
+          description="e.g. pkg:deb/debian/openssl?distro=debian-12")
+    field("software_product", "match_note", label="Matching note", type="text", weight=63, **VM,
+          description="Why the product has no identifier, or what to check.")
+    field("software_product", "eol_product", label="endoflife.date product", type="text", weight=64, **VM,
+          description="Product id on endoflife.date, e.g. nginx, ubuntu, esxi.")
+    field("software_version", "cpe", label="CPE override", type="text", weight=70, **VM,
+          description="Full CPE for exactly this version; overrides the product rule.")
+    # ... and patch status (written by the patch processor)
+    PS = {"group_name": "Patch status", "description": "Set automatically by the patch processor."}
+    field("software_version", "latest_in_cycle", label="Latest in release cycle", type="text", weight=80, **PS)
+    field("software_version", "newest_release", label="Newest release", type="text", weight=81, **PS)
+    field("software_version", "eol_date", label="End of life", type="date", weight=82, **PS)
+    field("installed_software", "patch_priority", label="Patch priority", type="select",
+          choice_set=cs["patch_priority"], weight=80, **PS)
+    field("installed_software", "open_cves", label="Open CVEs", type="integer", weight=81, **PS)
+    field("installed_software", "kev_cves", label="Known exploited CVEs", type="integer", weight=82, **PS)
+    field("installed_software", "max_cvss", label="Highest CVSS", type="decimal", weight=83, **PS)
+    field("installed_software", "fix_hint", label="Fix", type="text", weight=84, **PS)
+    field("installed_software", "patch_checked", label="Status changed", type="datetime", weight=85, **PS)
+
     api("PATCH", f"{CO}/custom-object-types/{cot['software_version']}/",
         {"display_expression": "{{ product }} {{ version }}"})
     api("PATCH", f"{CO}/custom-object-types/{cot['installed_software']}/", {"display_expression":
@@ -193,9 +228,9 @@ def main():
     check("single_target", "i_device", False, "i_vm", True, "Select either a device or a virtual machine, not both.")
 
     print(f"Schema {SCHEMA_VERSION} applied:", json.dumps(stats or {"changes": 0}))
-    if stats.get("choices_added"):
-        print("NOTE: choices were added to existing choice sets. Restart NetBox (web + worker) so the "
-              "custom-objects plugin picks them up.")
+    if stats.get("choices_added") or stats.get("fields_created"):
+        print("IMPORTANT: the schema changed. Restart NetBox (web + worker) now, before loading data - otherwise "
+              "some worker processes keep the old model and silently drop the new fields.")
 
 
 if __name__ == "__main__":

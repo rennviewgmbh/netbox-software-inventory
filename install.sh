@@ -7,6 +7,7 @@
 #   ./install.sh verify                       run the post-install checks (REST API, cleans up after itself)
 #
 # setup/verify need:  NETBOX_URL=http://netbox:8080  and  NETBOX_TOKEN=<token>  (or NETBOX_TOKEN_FILE=<file>)
+# optional:           NETBOX_DOCKER_DIR=/path/to/netbox-docker  (lets setup restart NetBox after schema changes)
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -94,7 +95,21 @@ cmd_setup() {
     sleep 5
   done
   say "Creating the software inventory data model"
-  "$PY" "$REPO/setup/setup_schema.py"
+  out=$("$PY" "$REPO/setup/setup_schema.py") || die "schema setup failed"
+  echo "$out"
+  if grep -q '^IMPORTANT: the schema changed' <<<"$out"; then
+    # custom-objects caches its models per worker process: restart before loading data
+    if [[ -n "${NETBOX_DOCKER_DIR:-}" ]]; then
+      say "Restarting NetBox (web + worker) so all workers load the new fields"
+      (cd "$NETBOX_DOCKER_DIR" && compose restart netbox netbox-worker >/dev/null)
+      for i in $(seq 1 60); do
+        "$PY" -c "import sys; sys.path.insert(0, '$REPO/setup'); from netbox_client import api; api('GET', '/status/')" 2>/dev/null && break
+        sleep 5
+      done
+    else
+      die "Restart NetBox now (web + worker; e.g. 'docker compose restart netbox netbox-worker'), then run ./install.sh setup again. Set NETBOX_DOCKER_DIR to let the installer do it."
+    fi
+  fi
   if [[ "${SKIP_CATALOG:-0}" != "1" ]]; then
     say "Loading the starter catalog (SKIP_CATALOG=1 to skip)"
     "$PY" "$REPO/setup/load_catalog.py" "${CATALOG:-$REPO/setup/catalog.json}"

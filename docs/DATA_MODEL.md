@@ -66,6 +66,31 @@ Each record is the **current** state of one product on one device or VM. When th
 | `target_required` | A device or a VM must be set. |
 | `single_target` | Only one of device and VM may be set. |
 
+## Vulnerability matching and patch status (1.1.0)
+
+### Identifiers
+Filled from the catalog or by admins, in field group *Vulnerability matching*.
+
+| Object | Field | Purpose |
+|---|---|---|
+| software_product | `cpe` | CPE 2.3 prefix without version, e.g. `cpe:2.3:o:juniper:junos` |
+| software_product | `cpe_version_format` | How a version string maps to CPE fields: `as_is`, `junos`, `esxi`, `ubuntu_lts`, `debian_major`, `upstream_only` |
+| software_product | `purl` | Package URL without version, for OSV matching |
+| software_product | `eol_product` | Product id on endoflife.date |
+| software_product | `match_note` | Why a product is not matchable, e.g. "NVD matches Windows Server by build" |
+| software_version | `cpe` | Full CPE for exactly this version (override) |
+
+### Patch status
+Written by a patch processor, in field group *Patch status*.
+
+| Object | Field | Meaning |
+|---|---|---|
+| software_version | `latest_in_cycle`, `newest_release`, `eol_date` | Newest patch of the release line, newest release overall, end of life |
+| installed_software | `patch_priority` | `p1` known exploited · `p2` CVSS ≥ 9 or EPSS ≥ 0.5 · `p3` high · `p4` other findings or update · `ok` · `unknown` |
+| installed_software | `open_cves`, `kev_cves`, `max_cvss`, `fix_hint`, `patch_checked` | Counts, highest score, recommended action, time of the last status change |
+
+The fields are plain data. Any tool can fill them, for example the companion project *patch-processor*. It matches the inventory against a local Dependency-Track and endoflife.date mirror.
+
 ## Device custom field `device_serial`
 
 A unique text field in the **Identity** group. It is the stable key for pushing data. It is separate from NetBox's built-in `serial`, which is not unique.

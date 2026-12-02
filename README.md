@@ -30,6 +30,10 @@ Built on the official [NetBox Labs Custom Objects](https://github.com/netboxlabs
 - **Data rules**
   - Unique constraints and check constraints keep the records consistent.
   - The category of an entry is filled in from its catalog product automatically.
+- **Vulnerability matching and patch status (1.1.0)**
+  - Products carry a CPE, purl and endoflife.date id; the starter catalog comes pre-filled.
+  - Installations get patch priority (P1 known exploited … OK), open and known-exploited CVEs, and a fix hint.
+  - An external patch processor fills these fields. See [docs/DATA_MODEL.md](docs/DATA_MODEL.md).
 - **Bulk script** "Add software to devices"
   - Paste lines such as `Linux kernel 6.12.48` or `nextcloud 34.0.6` for several devices at once.
 
@@ -47,7 +51,8 @@ cd netbox-software-inventory
 # 2. Create an API token in NetBox (User menu > API Tokens, write enabled), then:
 export NETBOX_URL=http://netbox.example.com:8080
 export NETBOX_TOKEN='nbt_xxxxxxxx.yyyyyyyy'
-./install.sh setup     # data model + starter catalog + bulk script (safe to run again)
+NETBOX_DOCKER_DIR=/path/to/netbox-docker \
+./install.sh setup     # data model + starter catalog + bulk script (safe to run again; restarts NetBox after schema changes)
 ./install.sh verify    # post-install checks; removes its test objects again
 ```
 

@@ -38,6 +38,10 @@ def main():
     for slug in ("software_product", "software_version", "installed_software"):
         check(f"object type {slug} exists", first(f"{CO}/custom-object-types/", slug=slug))
     check("custom field device_serial exists", first("/extras/custom-fields/", name="device_serial"))
+    types = {t["slug"]: t["id"] for t in api("GET", f"{CO}/custom-object-types/?limit=50")["results"]}
+    for t, f in [("software_product", "cpe"), ("software_product", "eol_product"), ("software_version", "eol_date"),
+                 ("installed_software", "patch_priority"), ("installed_software", "fix_hint")]:
+        check(f"field {t}.{f} exists (1.1.0)", first(f"{CO}/custom-object-type-fields/", custom_object_type_id=types.get(t), name=f))
     try:
         # temporary device
         site = api("POST", "/dcim/sites/", {"name": f"swinv-test-{tag}", "slug": f"swinv-test-{tag}"}); cleanup.append(("/dcim/sites/", site["id"]))
@@ -64,6 +68,11 @@ def main():
         P = f"{CO}/installed_software/"
         a = api("POST", P, {"device": dev["id"], "product": prod["id"], "version": v2["id"], "source": "verify"}); cleanup.append((P, a["id"]))
         check("catalog entry created", a["id"])
+        api("PATCH", f"{P}{a['id']}/", {"patch_priority": "p2", "fix_hint": "Update to 2.0"})
+        back = api("GET", f"{P}{a['id']}/")
+        check("patch status fields are stored (no stale NetBox worker)",
+              (back.get("patch_priority") or {}).get("value") == "p2" and back.get("fix_hint") == "Update to 2.0",
+              "restart NetBox web + worker if this fails")
         cat = (api("GET", f"{P}{a['id']}/").get("category") or {}).get("value")
         check("category filled from product (plugin signal)", cat == "application", f"category={cat}")
         b = api("POST", P, {"device": dev["id"], "custom_software": f"In-house {tag}", "custom_version": "0.9", "source": "verify"})

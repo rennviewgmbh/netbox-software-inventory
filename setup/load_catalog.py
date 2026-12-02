@@ -40,6 +40,11 @@ def main():
                 "name": p["name"], "vendor": mfr[vendor.lower()], "category": p["category"],
                 "description": p.get("description", "")})
             added["products"] += 1
+        ids = p.get("identifiers") or {}
+        fill = {k: v for k, v in ids.items() if v and not (prod.get(k) if not isinstance(prod.get(k), dict) else prod[k].get("value"))}
+        if fill:  # vulnerability-matching identifiers: only fill empty fields, never overwrite admin changes
+            api("PATCH", f"{CO}/software_product/{prod['id']}/", fill)
+            added["identifiers"] = added.get("identifiers", 0) + 1
         known = {v["version"]: v for v in get_all(f"{CO}/software_version/", product_id=prod["id"])}
         parent = None
         for version, released, lifecycle in p.get("versions", []):
